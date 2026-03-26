@@ -12,15 +12,16 @@ const (
 	DECIMAL TokenType = "DECIMAL"
 
 	// Reserved Symbols
-	LPAREN   TokenType = "("
-	RPAREN   TokenType = ")"
-	LBRACKET TokenType = "["
-	RBRACKET TokenType = "]"
-	COMMA    TokenType = ","
-	SET      TokenType = "="
-	ADD      TokenType = "+"
-	SUB      TokenType = "-"
-	PERC     TokenType = "%"
+	LPAREN     TokenType = "("
+	RPAREN     TokenType = ")"
+	LBRACKET   TokenType = "["
+	RBRACKET   TokenType = "]"
+	COMMA      TokenType = ","
+	UNDERSCORE TokenType = "_"
+	SET        TokenType = "="
+	ADD        TokenType = "+"
+	SUB        TokenType = "-"
+	PERC       TokenType = "%"
 
 	// Reserved keywords
 	IMPRESSIONS TokenType = "IMPRESSIONS"
@@ -31,6 +32,7 @@ const (
 	CPC         TokenType = "CPC"
 	CTR         TokenType = "CTR"
 	SALES       TokenType = "SALES"
+	SPEND       TokenType = "SPEND"
 	DEFAULT     TokenType = "DEFAULT"
 )
 

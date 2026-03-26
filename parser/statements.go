@@ -9,7 +9,7 @@ func (p *Parser) parseStatement() ast.Statement {
 	switch p.curToken.Type {
 	case token.SET, token.ADD, token.SUB:
 		return p.parseTerminal()
-	case token.IMPRESSIONS, token.CLICKS, token.ORDERS, token.SALES, token.CPC, token.CTR, token.ACOS, token.ROAS:
+	case token.IMPRESSIONS, token.CLICKS, token.ORDERS, token.SALES, token.SPEND, token.CPC, token.CTR, token.ACOS, token.ROAS:
 		return p.parseCondition()
 	default:
 		p.errors = append(p.errors, UnexpectedStatementTokenError{
@@ -90,7 +90,7 @@ func (p *Parser) parseInterval() *ast.Interval {
 	interval := &ast.Interval{Token: p.curToken}
 
 	p.nextToken()
-	interval.Lower = p.parseNumericExpression()
+	interval.Lower = p.parseIntervalValue()
 	if interval.Lower == nil {
 		return nil
 	}
@@ -100,7 +100,7 @@ func (p *Parser) parseInterval() *ast.Interval {
 	}
 
 	p.nextToken()
-	interval.Upper = p.parseNumericExpression()
+	interval.Upper = p.parseIntervalValue()
 	if interval.Upper == nil {
 		return nil
 	}

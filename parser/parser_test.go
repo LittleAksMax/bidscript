@@ -101,6 +101,20 @@ func requireDecimalLiteral(t *testing.T, expr ast.Expression, expected float64, 
 	return lit
 }
 
+func requireUnboundedLiteral(t *testing.T, expr ast.Expression) *ast.UnboundedLiteral {
+	t.Helper()
+
+	lit, ok := expr.(*ast.UnboundedLiteral)
+	if !ok {
+		t.Fatalf("expression is not *ast.UnboundedLiteral. got=%T", expr)
+	}
+	if lit.Token.Type != token.UNDERSCORE {
+		t.Fatalf("unbounded literal token wrong. expected=%q, got=%q", token.UNDERSCORE, lit.Token.Type)
+	}
+
+	return lit
+}
+
 func requireMetricRef(t *testing.T, expr *ast.MetricRef, expected string, expectedType token.TokenType) {
 	t.Helper()
 
@@ -212,6 +226,22 @@ func TestParseProgramConditionWithDefaultAndNesting(t *testing.T) {
 		t.Fatal("outer default shift should be percentage-based")
 	}
 	requireDecimalLiteral(t, outerDefault.Value, 1.00, "1.00")
+}
+
+func TestParseProgramConditionWithUnboundedIntervalValues(t *testing.T) {
+	program := parseProgramWithoutErrors(t, `acos [_, 1.00](+0.05) [1.00, _](-0.05)`)
+
+	condition := requireConditionStatement(t, program.Statement)
+	requireMetricRef(t, condition.Metric, "acos", token.ACOS)
+
+	if len(condition.Branches) != 2 {
+		t.Fatalf("condition branch count wrong. expected=%d, got=%d", 2, len(condition.Branches))
+	}
+
+	requireUnboundedLiteral(t, condition.Branches[0].Interval.Lower)
+	requireDecimalLiteral(t, condition.Branches[0].Interval.Upper, 1.00, "1.00")
+	requireDecimalLiteral(t, condition.Branches[1].Interval.Lower, 1.00, "1.00")
+	requireUnboundedLiteral(t, condition.Branches[1].Interval.Upper)
 }
 
 func TestParseProgramRejectsConditionWithoutBranch(t *testing.T) {

@@ -59,6 +59,11 @@ type jsonDecimalLiteral struct {
 	Value    float64 `json:"value"`
 }
 
+type jsonUnboundedLiteral struct {
+	NodeType string `json:"node_type"`
+	Token    string `json:"token"`
+}
+
 func WriteJSONToFile(program *Program, path string) error {
 	data, err := MarshalJSON(program)
 	if err != nil {
@@ -210,6 +215,11 @@ func toJSONExpression(expression Expression) (interface{}, error) {
 			NodeType: "DecimalLiteral",
 			Token:    node.Token.Literal,
 			Value:    node.Value,
+		}, nil
+	case *UnboundedLiteral:
+		return jsonUnboundedLiteral{
+			NodeType: "UnboundedLiteral",
+			Token:    node.Token.Literal,
 		}, nil
 	case nil:
 		return nil, fmt.Errorf("expression cannot be nil")

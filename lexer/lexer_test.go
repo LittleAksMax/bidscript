@@ -76,7 +76,7 @@ func compareErrorsToExpected(t *testing.T, l *Lexer, tests []nextTokenErrorTest,
 }
 
 func TestNextTokenSymbols(t *testing.T) {
-	input := `=+-%()[],`
+	input := `=+-%()[],_`
 	tests := []nextTokenTest{
 		{token.SET, "="},
 		{token.ADD, "+"},
@@ -87,6 +87,7 @@ func TestNextTokenSymbols(t *testing.T) {
 		{token.LBRACKET, "["},
 		{token.RBRACKET, "]"},
 		{token.COMMA, ","},
+		{token.UNDERSCORE, "_"},
 		{token.EOF, ""},
 	}
 	l := NewLexer(input)
@@ -163,10 +164,13 @@ func TestNextTokenIllegalTokenTracksLineAndCharacter(t *testing.T) {
 }
 
 func TestNextTokenTerminal(t *testing.T) {
-	input := `acos[]()`
+	input := `acos[_,_]()`
 	tests := []nextTokenTest{
 		{token.ACOS, "acos"},
 		{token.LBRACKET, "["},
+		{token.UNDERSCORE, "_"},
+		{token.COMMA, ","},
+		{token.UNDERSCORE, "_"},
 		{token.RBRACKET, "]"},
 		{token.LPAREN, "("},
 		{token.RPAREN, ")"},
@@ -177,12 +181,15 @@ func TestNextTokenTerminal(t *testing.T) {
 
 func TestNextTokenTerminalWithWhitespace(t *testing.T) {
 	input := `
-acos [ ] (
+acos [ _ , _ ] (
 )
 `
 	tests := []nextTokenTest{
 		{token.ACOS, "acos"},
 		{token.LBRACKET, "["},
+		{token.UNDERSCORE, "_"},
+		{token.COMMA, ","},
+		{token.UNDERSCORE, "_"},
 		{token.RBRACKET, "]"},
 		{token.LPAREN, "("},
 		{token.RPAREN, ")"},

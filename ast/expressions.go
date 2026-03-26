@@ -39,3 +39,13 @@ func (*DecimalLiteral) expressionNode() {}
 func (e *DecimalLiteral) TokenLiteral() string {
 	return e.Token.Literal
 }
+
+type UnboundedLiteral struct {
+	Token token.Token
+}
+
+func (*UnboundedLiteral) expressionNode() {}
+
+func (e *UnboundedLiteral) TokenLiteral() string {
+	return e.Token.Literal
+}

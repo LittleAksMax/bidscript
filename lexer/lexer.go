@@ -74,6 +74,8 @@ func (l *Lexer) NextToken() token.Token {
 		tok = newToken(token.RBRACKET, l.ch)
 	case ',':
 		tok = newToken(token.COMMA, l.ch)
+	case '_':
+		tok = newToken(token.UNDERSCORE, l.ch)
 	case 0:
 		return token.Token{Type: token.EOF, Literal: ""}
 	default:

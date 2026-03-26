@@ -5,6 +5,7 @@ var keywords = map[string]TokenType{
 	"clicks":      CLICKS,
 	"orders":      ORDERS,
 	"sales":       SALES,
+	"spend":       SPEND,
 	"cpc":         CPC,
 	"ctr":         CTR,
 	"acos":        ACOS,

@@ -18,7 +18,7 @@ func TestMarshalJSON(t *testing.T) {
 					Token: token.Token{Type: token.LBRACKET, Literal: "["},
 					Interval: &Interval{
 						Token: token.Token{Type: token.LBRACKET, Literal: "["},
-						Lower: &IntegerLiteral{Token: token.Token{Type: token.INTEGER, Literal: "0"}, Value: 0},
+						Lower: &UnboundedLiteral{Token: token.Token{Type: token.UNDERSCORE, Literal: "_"}},
 						Upper: &DecimalLiteral{Token: token.Token{Type: token.DECIMAL, Literal: "0.50"}, Value: 0.50},
 					},
 					Node: &TerminalStatement{
@@ -79,6 +79,19 @@ func TestMarshalJSON(t *testing.T) {
 	}
 	if branch["node_type"] != "Branch" {
 		t.Fatalf("branch node_type wrong. expected=%q, got=%v", "Branch", branch["node_type"])
+	}
+
+	interval, ok := branch["interval"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("interval payload wrong type. got=%T", branch["interval"])
+	}
+
+	lower, ok := interval["lower"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("interval lower payload wrong type. got=%T", interval["lower"])
+	}
+	if lower["node_type"] != "UnboundedLiteral" {
+		t.Fatalf("interval lower node_type wrong. expected=%q, got=%v", "UnboundedLiteral", lower["node_type"])
 	}
 
 	defaultNode, ok := statement["default"].(map[string]interface{})
