@@ -156,7 +156,7 @@ func TestParseProgramShiftTerminal(t *testing.T) {
 }
 
 func TestParseProgramConditionSingleBranch(t *testing.T) {
-	program := parseProgramWithoutErrors(t, `ctr [0, 0.50](=1.25)`)
+	program := parseProgramWithoutErrors(t, `ctr [0.00, 0.50](=1.25)`)
 
 	condition := requireConditionStatement(t, program.Statement)
 	requireMetricRef(t, condition.Metric, "ctr", token.CTR)
@@ -169,7 +169,7 @@ func TestParseProgramConditionSingleBranch(t *testing.T) {
 	}
 
 	branch := condition.Branches[0]
-	requireIntegerLiteral(t, branch.Interval.Lower, 0)
+	requireDecimalLiteral(t, branch.Interval.Lower, 0.00, "0.00")
 	requireDecimalLiteral(t, branch.Interval.Upper, 0.50, "0.50")
 
 	terminal := requireTerminalStatement(t, branch.Node)
@@ -179,8 +179,23 @@ func TestParseProgramConditionSingleBranch(t *testing.T) {
 	requireDecimalLiteral(t, terminal.Value, 1.25, "1.25")
 }
 
+func TestParseProgramIntegerMetricConditionSingleBranch(t *testing.T) {
+	program := parseProgramWithoutErrors(t, `clicks [0, 2](=1.25)`)
+
+	condition := requireConditionStatement(t, program.Statement)
+	requireMetricRef(t, condition.Metric, "clicks", token.CLICKS)
+
+	if len(condition.Branches) != 1 {
+		t.Fatalf("condition branch count wrong. expected=%d, got=%d", 1, len(condition.Branches))
+	}
+
+	branch := condition.Branches[0]
+	requireIntegerLiteral(t, branch.Interval.Lower, 0)
+	requireIntegerLiteral(t, branch.Interval.Upper, 2)
+}
+
 func TestParseProgramConditionWithDefaultAndNesting(t *testing.T) {
-	input := `ctr [0, 0.50](acos [1, 2](+3.00%) default (=4.00)) default (-1.00%)`
+	input := `ctr [0.00, 0.50](acos [1.00, 2.00](+3.00%) default (=4.00)) default (-1.00%)`
 	program := parseProgramWithoutErrors(t, input)
 
 	outer := requireConditionStatement(t, program.Statement)
@@ -242,6 +257,63 @@ func TestParseProgramConditionWithUnboundedIntervalValues(t *testing.T) {
 	requireDecimalLiteral(t, condition.Branches[0].Interval.Upper, 1.00, "1.00")
 	requireDecimalLiteral(t, condition.Branches[1].Interval.Lower, 1.00, "1.00")
 	requireUnboundedLiteral(t, condition.Branches[1].Interval.Upper)
+}
+
+func TestParseProgramRejectsIntervalWithLowerGreaterThanUpper(t *testing.T) {
+	errors := parseProgramExpectErrors(t, `ctr [2.00, 1.00](=1.00)`)
+
+	intervalErr, ok := errors[0].(InvalidIntervalBoundsError)
+	if !ok {
+		t.Fatalf("expected first error to be InvalidIntervalBoundsError, got=%T", errors[0])
+	}
+	if intervalErr.Lower != "2.00" {
+		t.Fatalf("invalid interval lower bound wrong. expected=%q, got=%q", "2.00", intervalErr.Lower)
+	}
+	if intervalErr.Upper != "1.00" {
+		t.Fatalf("invalid interval upper bound wrong. expected=%q, got=%q", "1.00", intervalErr.Upper)
+	}
+}
+
+func TestParseProgramRejectsDecimalBoundForIntegerMetric(t *testing.T) {
+	errors := parseProgramExpectErrors(t, `clicks [0.50, 2](=1.00)`)
+
+	valueTypeErr, ok := errors[0].(InvalidIntervalValueTypeError)
+	if !ok {
+		t.Fatalf("expected first error to be InvalidIntervalValueTypeError, got=%T", errors[0])
+	}
+	if valueTypeErr.Metric != "clicks" {
+		t.Fatalf("invalid metric wrong. expected=%q, got=%q", "clicks", valueTypeErr.Metric)
+	}
+	if valueTypeErr.Bound != "lower" {
+		t.Fatalf("invalid bound wrong. expected=%q, got=%q", "lower", valueTypeErr.Bound)
+	}
+	if valueTypeErr.Literal != "0.50" {
+		t.Fatalf("invalid literal wrong. expected=%q, got=%q", "0.50", valueTypeErr.Literal)
+	}
+	if valueTypeErr.Expected != "integer" {
+		t.Fatalf("invalid expected kind wrong. expected=%q, got=%q", "integer", valueTypeErr.Expected)
+	}
+}
+
+func TestParseProgramRejectsIntegerBoundForDecimalMetric(t *testing.T) {
+	errors := parseProgramExpectErrors(t, `ctr [0, 1.00](=1.00)`)
+
+	valueTypeErr, ok := errors[0].(InvalidIntervalValueTypeError)
+	if !ok {
+		t.Fatalf("expected first error to be InvalidIntervalValueTypeError, got=%T", errors[0])
+	}
+	if valueTypeErr.Metric != "ctr" {
+		t.Fatalf("invalid metric wrong. expected=%q, got=%q", "ctr", valueTypeErr.Metric)
+	}
+	if valueTypeErr.Bound != "lower" {
+		t.Fatalf("invalid bound wrong. expected=%q, got=%q", "lower", valueTypeErr.Bound)
+	}
+	if valueTypeErr.Literal != "0" {
+		t.Fatalf("invalid literal wrong. expected=%q, got=%q", "0", valueTypeErr.Literal)
+	}
+	if valueTypeErr.Expected != "decimal" {
+		t.Fatalf("invalid expected kind wrong. expected=%q, got=%q", "decimal", valueTypeErr.Expected)
+	}
 }
 
 func TestParseProgramRejectsConditionWithoutBranch(t *testing.T) {

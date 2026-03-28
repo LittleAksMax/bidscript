@@ -97,3 +97,25 @@ type InvalidDecimalLiteralParseError struct {
 func (e InvalidDecimalLiteralParseError) Error() string {
 	return fmt.Sprintf("invalid decimal literal %q: %v", e.Literal, e.Cause)
 }
+
+type InvalidIntervalBoundsError struct {
+	baseParseError
+	Lower string
+	Upper string
+}
+
+func (e InvalidIntervalBoundsError) Error() string {
+	return fmt.Sprintf("invalid interval bounds: lower bound %q must be less than or equal to upper bound %q", e.Lower, e.Upper)
+}
+
+type InvalidIntervalValueTypeError struct {
+	baseParseError
+	Metric   string
+	Bound    string
+	Literal  string
+	Expected string
+}
+
+func (e InvalidIntervalValueTypeError) Error() string {
+	return fmt.Sprintf("invalid %s interval bound %q for metric %q: expected %s literal", e.Bound, e.Literal, e.Metric, e.Expected)
+}

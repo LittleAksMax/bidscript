@@ -1,6 +1,7 @@
 package evaluator
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/LittleAksMax/bidscript/ast"
@@ -163,6 +164,147 @@ func TestEvalMetricRefRequiresMetrics(t *testing.T) {
 	}, nil)
 	if err == nil {
 		t.Fatal("expected evalExpression to require metrics for metric refs")
+	}
+}
+
+func TestEvalConditionStatementReturnsNoopWhenNoBranchMatches(t *testing.T) {
+	statement := &ast.ConditionStatement{
+		Metric: &ast.MetricRef{
+			Token: token.Token{Type: token.CTR, Literal: "ctr"},
+			Name:  "ctr",
+		},
+		Branches: []*ast.Branch{
+			{
+				Interval: &ast.Interval{
+					Lower: &ast.IntegerLiteral{
+						Token: token.Token{Type: token.INTEGER, Literal: "1"},
+						Value: 1,
+					},
+					Upper: &ast.IntegerLiteral{
+						Token: token.Token{Type: token.INTEGER, Literal: "2"},
+						Value: 2,
+					},
+				},
+				Node: &ast.TerminalStatement{
+					Token:    token.Token{Type: token.SET, Literal: "="},
+					Operator: token.SET,
+					Value: &ast.DecimalLiteral{
+						Token: token.Token{Type: token.DECIMAL, Literal: "1.25"},
+						Value: 1.25,
+					},
+				},
+			},
+		},
+	}
+
+	got, err := evalStatement(statement, &Metrics{CTR: 0.5})
+	if err != nil {
+		t.Fatalf("evalStatement returned unexpected error: %v", err)
+	}
+
+	assertResultEqual(t, got, Result{
+		Operator: OperatorAdd,
+		Amount:   0,
+	})
+}
+
+func TestEvalConditionStatementReturnsNoopWhenNestedConditionFallsThrough(t *testing.T) {
+	statement := &ast.ConditionStatement{
+		Metric: &ast.MetricRef{
+			Token: token.Token{Type: token.CTR, Literal: "ctr"},
+			Name:  "ctr",
+		},
+		Branches: []*ast.Branch{
+			{
+				Interval: &ast.Interval{
+					Lower: &ast.IntegerLiteral{
+						Token: token.Token{Type: token.INTEGER, Literal: "0"},
+						Value: 0,
+					},
+					Upper: &ast.IntegerLiteral{
+						Token: token.Token{Type: token.INTEGER, Literal: "1"},
+						Value: 1,
+					},
+				},
+				Node: &ast.ConditionStatement{
+					Metric: &ast.MetricRef{
+						Token: token.Token{Type: token.ACOS, Literal: "acos"},
+						Name:  "acos",
+					},
+					Branches: []*ast.Branch{
+						{
+							Interval: &ast.Interval{
+								Lower: &ast.IntegerLiteral{
+									Token: token.Token{Type: token.INTEGER, Literal: "2"},
+									Value: 2,
+								},
+								Upper: &ast.IntegerLiteral{
+									Token: token.Token{Type: token.INTEGER, Literal: "3"},
+									Value: 3,
+								},
+							},
+							Node: &ast.TerminalStatement{
+								Token:    token.Token{Type: token.SUB, Literal: "-"},
+								Operator: token.SUB,
+								Value: &ast.DecimalLiteral{
+									Token: token.Token{Type: token.DECIMAL, Literal: "0.10"},
+									Value: 0.10,
+								},
+							},
+						},
+					},
+				},
+			},
+		},
+	}
+
+	got, err := evalStatement(statement, &Metrics{CTR: 0.5, ACoS: 1.0})
+	if err != nil {
+		t.Fatalf("evalStatement returned unexpected error: %v", err)
+	}
+
+	assertResultEqual(t, got, Result{
+		Operator: OperatorAdd,
+		Amount:   0,
+	})
+}
+
+func TestEvalConditionStatementRejectsInvalidIntervalBounds(t *testing.T) {
+	statement := &ast.ConditionStatement{
+		Metric: &ast.MetricRef{
+			Token: token.Token{Type: token.CTR, Literal: "ctr"},
+			Name:  "ctr",
+		},
+		Branches: []*ast.Branch{
+			{
+				Interval: &ast.Interval{
+					Lower: &ast.IntegerLiteral{
+						Token: token.Token{Type: token.INTEGER, Literal: "2"},
+						Value: 2,
+					},
+					Upper: &ast.IntegerLiteral{
+						Token: token.Token{Type: token.INTEGER, Literal: "1"},
+						Value: 1,
+					},
+				},
+				Node: &ast.TerminalStatement{
+					Token:    token.Token{Type: token.SET, Literal: "="},
+					Operator: token.SET,
+					Value: &ast.DecimalLiteral{
+						Token: token.Token{Type: token.DECIMAL, Literal: "1.00"},
+						Value: 1.00,
+					},
+				},
+			},
+		},
+	}
+
+	_, err := evalStatement(statement, &Metrics{CTR: 1.5})
+	if err == nil {
+		t.Fatal("expected evalStatement to reject invalid interval bounds")
+	}
+	if !strings.Contains(err.Error(), "invalid interval") {
+		t.Fatalf("expected invalid interval error, got=%v", err)
 	}
 }
 

@@ -23,7 +23,7 @@ func TestRunTerminalProgram(t *testing.T) {
 }
 
 func TestRunConditionProgramUsesMetrics(t *testing.T) {
-	script := Program{Source: `ctr [0, 0.50](=1.25) default (=0.75)`}
+	script := Program{Source: `ctr [0.00, 0.50](=1.25) default (=0.75)`}
 	metrics := &Metrics{CTR: 0.40}
 
 	result, err := Run(context.Background(), script, metrics)
@@ -39,6 +39,51 @@ func TestRunConditionProgramUsesMetrics(t *testing.T) {
 	}
 	if result.Percentage {
 		t.Fatal("expected absolute result")
+	}
+}
+
+func TestRunConditionProgramReturnsNoopWhenNoBranchMatches(t *testing.T) {
+	script := Program{Source: `ctr [1.00, 2.00](=1.25)`}
+	metrics := &Metrics{CTR: 0.40}
+
+	result, err := Run(context.Background(), script, metrics)
+	if err != nil {
+		t.Fatalf("Run returned unexpected error: %v", err)
+	}
+
+	if result.Operator != OperatorAdd {
+		t.Fatalf("operator mismatch. expected=%q, got=%q", OperatorAdd, result.Operator)
+	}
+	if result.Amount != 0 {
+		t.Fatalf("amount mismatch. expected=%v, got=%v", 0.0, result.Amount)
+	}
+	if result.Percentage {
+		t.Fatal("expected absolute no-op result")
+	}
+}
+
+func TestMetricValueKindFor(t *testing.T) {
+	decimalKind, ok := MetricValueKindFor("spend")
+	if !ok {
+		t.Fatal("expected spend to be a known metric")
+	}
+	if decimalKind != MetricValueKindDecimal {
+		t.Fatalf("metric kind mismatch. expected=%q, got=%q", MetricValueKindDecimal, decimalKind)
+	}
+
+	integerKind, ok := MetricValueKindFor("clicks")
+	if !ok {
+		t.Fatal("expected clicks to be a known metric")
+	}
+	if integerKind != MetricValueKindInteger {
+		t.Fatalf("metric kind mismatch. expected=%q, got=%q", MetricValueKindInteger, integerKind)
+	}
+
+	if _, ok := MetricValueKindFor("default"); ok {
+		t.Fatal("default should not be treated as a metric kind")
+	}
+	if _, ok := MetricValueKindFor("not-a-metric"); ok {
+		t.Fatal("unknown names should not be treated as metric kinds")
 	}
 }
 

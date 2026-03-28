@@ -67,7 +67,7 @@ func evalConditionStatement(stmt *ast.ConditionStatement, metrics *Metrics) (Res
 		return evalStatement(stmt.Default, metrics)
 	}
 
-	return Result{}, fmt.Errorf("no condition branch matched metric %q", stmt.Metric.Name)
+	return noopResult(), nil
 }
 
 func intervalMatches(interval *ast.Interval, value float64, metrics *Metrics) (bool, error) {
@@ -82,6 +82,9 @@ func intervalMatches(interval *ast.Interval, value float64, metrics *Metrics) (b
 	upper, err := evalIntervalBound(interval.Upper, metrics, math.Inf(1))
 	if err != nil {
 		return false, err
+	}
+	if lower > upper {
+		return false, fmt.Errorf("invalid interval: lower bound %v exceeds upper bound %v", lower, upper)
 	}
 
 	return lower <= value && value <= upper, nil
@@ -104,5 +107,12 @@ func evalOperator(operator token.TokenType) Operator {
 		return OperatorSub
 	default:
 		return OperatorEq
+	}
+}
+
+func noopResult() Result {
+	return Result{
+		Operator: OperatorAdd,
+		Amount:   0,
 	}
 }
