@@ -3,7 +3,6 @@ package ast
 import (
 	"encoding/json"
 	"fmt"
-	"os"
 )
 
 type jsonProgram struct {
@@ -62,15 +61,6 @@ type jsonDecimalLiteral struct {
 type jsonUnboundedLiteral struct {
 	NodeType string `json:"node_type"`
 	Token    string `json:"token"`
-}
-
-func WriteJSONToFile(program *Program, path string) error {
-	data, err := MarshalJSON(program)
-	if err != nil {
-		return err
-	}
-
-	return os.WriteFile(path, data, 0o644)
 }
 
 func MarshalJSON(program *Program) ([]byte, error) {

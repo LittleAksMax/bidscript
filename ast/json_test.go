@@ -2,7 +2,6 @@ package ast
 
 import (
 	"encoding/json"
-	"path/filepath"
 	"testing"
 
 	"github.com/LittleAksMax/bidscript/token"
@@ -103,7 +102,7 @@ func TestMarshalJSON(t *testing.T) {
 	}
 }
 
-func TestWriteJSONToFile(t *testing.T) {
+func TestMarshalJSONTerminalStatement(t *testing.T) {
 	program := &Program{
 		Statement: &TerminalStatement{
 			Token:      token.Token{Type: token.SET, Literal: "="},
@@ -113,8 +112,27 @@ func TestWriteJSONToFile(t *testing.T) {
 		},
 	}
 
-	path := filepath.Join(t.TempDir(), "ast.json")
-	if err := WriteJSONToFile(program, path); err != nil {
-		t.Fatalf("WriteJSONToFile returned error: %v", err)
+	data, err := MarshalJSON(program)
+	if err != nil {
+		t.Fatalf("MarshalJSON returned error: %v", err)
+	}
+
+	var payload map[string]interface{}
+	if err := json.Unmarshal(data, &payload); err != nil {
+		t.Fatalf("unmarshal of emitted JSON failed: %v", err)
+	}
+
+	statement, ok := payload["statement"].(map[string]interface{})
+	if !ok {
+		t.Fatalf("statement payload wrong type. got=%T", payload["statement"])
+	}
+	if statement["node_type"] != "TerminalStatement" {
+		t.Fatalf("statement node_type wrong. expected=%q, got=%v", "TerminalStatement", statement["node_type"])
+	}
+	if statement["operator"] != "=" {
+		t.Fatalf("statement operator wrong. expected=%q, got=%v", "=", statement["operator"])
+	}
+	if statement["percentage"] != false {
+		t.Fatalf("statement percentage wrong. expected=%t, got=%v", false, statement["percentage"])
 	}
 }
