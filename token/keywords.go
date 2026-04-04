@@ -13,6 +13,8 @@ var keywords = map[string]TokenType{
 	"default":     DEFAULT,
 }
 
+// LookupKeyword returns the corresponding token to a keyword, and ILLEGAL
+// if not a valid keyword
 func LookupKeyword(keyword string) TokenType {
 	if tok, ok := keywords[keyword]; ok {
 		return tok

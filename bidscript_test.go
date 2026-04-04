@@ -1,12 +1,11 @@
 package bidscript
 
 import (
-	"context"
 	"testing"
 )
 
 func TestRunTerminalProgram(t *testing.T) {
-	result, err := Run(context.Background(), Program{Source: `+0.05%`}, nil)
+	result, err := Run(Program{Source: `+0.05%`}, nil)
 	if err != nil {
 		t.Fatalf("Run returned unexpected error: %v", err)
 	}
@@ -26,7 +25,7 @@ func TestRunConditionProgramUsesMetrics(t *testing.T) {
 	script := Program{Source: `ctr [0.00, 0.50](=1.25) default (=0.75)`}
 	metrics := &Metrics{CTR: 0.40}
 
-	result, err := Run(context.Background(), script, metrics)
+	result, err := Run(script, metrics)
 	if err != nil {
 		t.Fatalf("Run returned unexpected error: %v", err)
 	}
@@ -46,7 +45,7 @@ func TestRunConditionProgramReturnsNoopWhenNoBranchMatches(t *testing.T) {
 	script := Program{Source: `ctr [1.00, 2.00](=1.25)`}
 	metrics := &Metrics{CTR: 0.40}
 
-	result, err := Run(context.Background(), script, metrics)
+	result, err := Run(script, metrics)
 	if err != nil {
 		t.Fatalf("Run returned unexpected error: %v", err)
 	}
@@ -88,7 +87,7 @@ func TestMetricValueKindFor(t *testing.T) {
 }
 
 func TestRunReturnsParseErrors(t *testing.T) {
-	_, err := Run(context.Background(), Program{Source: `ctr default (=1.00)`}, nil)
+	_, err := Run(Program{Source: `ctr default (=1.00)`}, nil)
 	if err == nil {
 		t.Fatal("expected Run to return a parse error")
 	}

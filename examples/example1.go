@@ -1,7 +1,6 @@
 package main
 
 import (
-	"context"
 	"fmt"
 
 	"github.com/LittleAksMax/bidscript"
@@ -61,7 +60,7 @@ func main() {
 		ACoS:        0.21,
 		RoaS:        0.0,
 	}
-	res, err := bidscript.Run(context.Background(), program, &metrics)
+	res, err := bidscript.Run(program, &metrics)
 	if err != nil {
 		fmt.Println(err.Error())
 		return

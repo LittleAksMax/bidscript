@@ -19,11 +19,14 @@ var metricValueKinds = map[TokenType]MetricValueKind{
 	ROAS:        MetricValueKindDecimal,
 }
 
+// MetricValueKindForType return whether the metric is a decimal or integer,
+// and a boolean for whether the token is actually a metric.
 func MetricValueKindForType(metricType TokenType) (MetricValueKind, bool) {
 	kind, ok := metricValueKinds[metricType]
 	return kind, ok
 }
 
+// MetricValueKindForLiteral is the same as MetricValueKindForType but for a string literal.
 func MetricValueKindForLiteral(metric string) (MetricValueKind, bool) {
 	return MetricValueKindForType(LookupKeyword(metric))
 }

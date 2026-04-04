@@ -1,7 +1,6 @@
 package bidscript
 
 import (
-	"context"
 	"fmt"
 	"strings"
 
@@ -43,17 +42,10 @@ func (e ParseErrors) Error() string {
 	return builder.String()
 }
 
-func Run(ctx context.Context, script Program, metrics *Metrics) (Result, error) {
-	if err := contextErr(ctx); err != nil {
-		return Result{}, err
-	}
-
+func Run(script Program, metrics *Metrics) (Result, error) {
 	l := lexer.NewLexer(script.Source)
 	p := parser.NewParser(l)
 	program := p.ParseProgram()
-	if err := contextErr(ctx); err != nil {
-		return Result{}, err
-	}
 	if program == nil {
 		if errs := p.Errors(); len(errs) > 0 {
 			return Result{}, ParseErrors(errs)
@@ -62,15 +54,4 @@ func Run(ctx context.Context, script Program, metrics *Metrics) (Result, error) 
 	}
 
 	return evaluator.Eval(*program, metrics)
-}
-
-func Eval(ctx context.Context, script Program, metrics *Metrics) (Result, error) {
-	return Run(ctx, script, metrics)
-}
-
-func contextErr(ctx context.Context) error {
-	if ctx == nil {
-		return nil
-	}
-	return ctx.Err()
 }
